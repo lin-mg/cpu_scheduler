@@ -3,12 +3,14 @@ def fcfs(processes):
     ready_queue = []
     gantt = []
 
-    # 依 arrival_time 排序（FCFS 核心）
+    # 依 arrival_time 排序
     processes = sorted(processes, key=lambda p: p.arrival_time)
 
     finished = 0
     n = len(processes)
-    index = 0   # 指向下一個尚未加入 ready_queue 的 process
+
+    # 指向下一個尚未加入 ready_queue 的 process
+    index = 0
 
     while finished < n:
         # 1. 將已到達的 process 加入 ready_queue
@@ -18,16 +20,17 @@ def fcfs(processes):
 
         # 2. 如果 CPU 有 process 可跑
         if ready_queue:
-            current = ready_queue[0]  # FCFS：永遠選最前面
+            # FCFS：永遠選最前面
+            current = ready_queue[0]
 
             if current.start_time is None:
                 current.start_time = time
 
-            # 執行 1 個時間單位
+            # 跑 1 個時間單位
             current.remaining_time -= 1
             gantt.append(current.pid)
 
-            # 若執行完畢
+            # 跑完就移出
             if current.remaining_time == 0:
                 current.finish_time = time + 1
                 ready_queue.pop(0)
@@ -48,8 +51,12 @@ def sjf(processes):
 
     finished = 0
     n = len(processes)
+
+    # 指向下一個尚未加入 ready_queue 的 process
     index = 0
-    current = None   # 🔑 現在正在執行的 process
+
+    # 現在正在執行的 process
+    current = None
 
     while finished < n:
         # 1. 將已到達的 process 加入 ready_queue
@@ -73,7 +80,9 @@ def sjf(processes):
             if current.remaining_time == 0:
                 current.finish_time = time + 1
                 finished += 1
-                current = None   # 🔑 CPU 釋放
+
+                # CPU 釋放
+                current = None
         else:
             gantt.append("Idle")
 
@@ -90,6 +99,8 @@ def srjf(processes):
 
     finished = 0
     n = len(processes)
+
+    # 指向下一個尚未加入 ready_queue 的 process
     index = 0
 
     while finished < n:
@@ -129,7 +140,11 @@ def priority_nonpreemptive(processes):
 
     finished = 0
     n = len(processes)
+
+    # 指向下一個尚未加入 ready_queue 的 process
     index = 0
+
+    # 現在正在執行的 process
     current = None
 
     while finished < n:
@@ -171,6 +186,8 @@ def priority_preemptive(processes):
 
     finished = 0
     n = len(processes)
+
+    # 指向下一個尚未加入 ready_queue 的 process
     index = 0
 
     while finished < n:
@@ -203,21 +220,23 @@ def priority_preemptive(processes):
 
 def rr(processes, quantum):
     time = 0
+    ready_queue = []
     gantt = []
 
     processes = sorted(processes, key=lambda p: p.arrival_time)
-    ready_queue = []
 
-    index = 0
     finished = 0
     n = len(processes)
 
+    # 指向下一個尚未加入 ready_queue 的 process
+    index = 0
+
     while finished < n:
-        # 若 ready_queue 為空，時間跳到下一個 arrival
+        # 1. 若 ready_queue 為空，時間跳到下一個 arrival
         if not ready_queue and index < n:
             time = max(time, processes[index].arrival_time)
 
-        # 加入所有 arrival_time <= time 的 process
+        # 2. 加入所有 arrival_time <= time 的 process
         while index < n and processes[index].arrival_time <= time:
             ready_queue.append(processes[index])
             index += 1
@@ -232,12 +251,12 @@ def rr(processes, quantum):
 
         run_time = min(quantum, current.remaining_time)
 
-        # 執行整個 chunk
+        # 一次跑完整個 quantum
         for _ in range(run_time):
             gantt.append(current.pid)
             time += 1
 
-            # ⚠️ 關鍵：chunk 執行中 arrival 立刻進 queue
+            # quantum 中途 arrival 直接進 queue
             while index < n and processes[index].arrival_time <= time:
                 ready_queue.append(processes[index])
                 index += 1
@@ -248,7 +267,7 @@ def rr(processes, quantum):
             current.finish_time = time
             finished += 1
         else:
-            # chunk 跑完，**一定最後才丟回 queue**
+            # quantum 用完才丟回 queue
             ready_queue.append(current)
 
     return gantt
